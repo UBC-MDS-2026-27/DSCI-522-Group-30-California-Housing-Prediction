@@ -47,6 +47,7 @@ Correction: For minor issues, such as unprofessional language, the person will r
 Warning: For a more serious incident or repeated behaviour, the person will receive a warning with clear consequences if it continues.
 Temporary restriction: For serious or sustained violations, the person may be temporarily asked not to interact with the project or its contributors.
 Escalation: For violations within the team that cannot be resolved among ourselves, or for any form of harassment, the issue will be escalated to the DSCI 522 teaching team.
+Contact: In the event of needing to report abusive, inappropriate, or otherwise unacceptable behaviour to the project team, please contact: <delaneypaigewoods@gmail.com>.
 Attribution
 
 This Code of Conduct is adapted from the Contributor Covenant, version 2.1, available at https://www.contributor-covenant.org/version/2/1/code_of_conduct/.
