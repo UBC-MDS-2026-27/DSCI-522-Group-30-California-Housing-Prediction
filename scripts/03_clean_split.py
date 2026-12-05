@@ -38,23 +38,19 @@ def check_correlations(train_data):
     """
 
     # Select numeric predictor columns only
-    numeric_features = train_data.select_dtypes(
-        include="number"
-    ).drop(columns=[TARGET_COLUMN])
+    numeric_features = train_data.select_dtypes(include="number").drop(
+        columns=[TARGET_COLUMN]
+    )
 
     # Check 1: Feature-target correlations
-    target_correlations = numeric_features.corrwith(
-        train_data[TARGET_COLUMN]
-    )
+    target_correlations = numeric_features.corrwith(train_data[TARGET_COLUMN])
 
     high_target_correlations = target_correlations[
         target_correlations.abs() > CORRELATION_THRESHOLD
     ]
 
     if not high_target_correlations.empty:
-        click.echo(
-            "WARNING: High feature-target correlations detected:"
-        )
+        click.echo("WARNING: High feature-target correlations detected:")
         click.echo(high_target_correlations.to_string())
     else:
         click.echo("Feature-target correlation check passed.")
@@ -66,9 +62,7 @@ def check_correlations(train_data):
     for column in feature_correlations.columns:
         for other_column in feature_correlations.columns:
             if column < other_column:
-                correlation = feature_correlations.loc[
-                    column, other_column
-                ]
+                correlation = feature_correlations.loc[column, other_column]
 
                 if abs(correlation) > CORRELATION_THRESHOLD:
                     high_feature_correlations.append(
@@ -78,9 +72,7 @@ def check_correlations(train_data):
     if high_feature_correlations:
         click.echo("WARNING: Highly correlated features detected:")
         for first, second, correlation in high_feature_correlations:
-            click.echo(
-                f"{first} and {second}: {correlation:.3f}"
-            )
+            click.echo(f"{first} and {second}: {correlation:.3f}")
     else:
         click.echo("Feature-feature correlation check passed.")
 
@@ -109,23 +101,20 @@ def clean_and_split(data, seed):
     ].copy()
 
     # Convert ocean proximity into a categorical variable
-    housing_final["ocean_proximity"] = housing_final[
-        "ocean_proximity"
-    ].astype("category")
+    housing_final["ocean_proximity"] = housing_final["ocean_proximity"].astype(
+        "category"
+    )
 
     if (housing_final["households"] <= 0).any():
         raise ValueError("Households must be greater than zero.")
 
     # Create bedrooms per household
     housing_final["bedrooms_per_household"] = (
-        housing_final["total_bedrooms"]
-        / housing_final["households"]
+        housing_final["total_bedrooms"] / housing_final["households"]
     )
 
     # Remove the original bedroom and household columns
-    housing_final = housing_final.drop(
-        columns=["total_bedrooms", "households"]
-    )
+    housing_final = housing_final.drop(columns=["total_bedrooms", "households"])
 
     # Split into training and testing datasets
     train_data, test_data = train_test_split(
@@ -177,9 +166,7 @@ def main(input_path, train_output, test_output, final_output, seed):
 
     data = pd.read_csv(input_path)
 
-    housing_final, train_data, test_data = clean_and_split(
-        data, seed
-    )
+    housing_final, train_data, test_data = clean_and_split(data, seed)
 
     # Create output directories
     for output_path in [train_output, test_output, final_output]:
