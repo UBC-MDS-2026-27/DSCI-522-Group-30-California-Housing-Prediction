@@ -8,7 +8,7 @@ Lise Gong, Delaney Woods, Twinkle Francis (DSCI 522 Group 30)
 
 This project investigates California housing prices using housing-related variables from the California Housing dataset. The analysis explores the relationship between median income, bedrooms per household, and ocean proximity, to better understand which factors are associated with housing prices and to predict median house value.
 
-Our selected Ridge regression model achieved a test RMSE of approximately \$72,900, about 36% lower than a mean baseline. Median income and ocean proximity were the most informative predictors, while the dataset's cap on house values at about \$500,000 limits predictions for the most expensive districts.
+Our selected Ridge regression model achieved a test RMSE of approximately \$72,900, about 37% lower than a mean baseline. Median income and ocean proximity were the most informative predictors, while the dataset's cap on house values at about \$500,000 limits predictions for the most expensive districts.
 
 ## Data Sources
 
@@ -95,20 +95,20 @@ docker compose run --rm analysis-env \
 ```
 5. Fit and evaluate the model
 
-The fifth script fits the Ridge regression model using the training data and evaluates its performance using the test data. It saves the model evaluation scores as a CSV file in the results/ directory.
-
-Command to be added once the script is complete:
+The fifth script compares a mean baseline, linear regression and Ridge regression using five-fold cross-validation on the training data. It then evaluates the models on the test data, using a seed of 522 for reproducibility.
 
 ```bash
-[ADD DOCKER COMMAND FOR 05_fit_evaluate.py HERE]
+docker compose run --rm analysis-env \
+  uv run python scripts/05_fit_evaluate.py \
+  --train-data data/processed/housing_train.csv \
+  --test-data data/processed/housing_test.csv \
+  --model-output results/models/housing_model.pickle \
+  --scores-output results/tables/test_scores.csv \
+  --plot-output results/figures/predicted_vs_actual.png \
+  --seed 522
 ```
 
-The script uses a random seed to ensure reproducible results.
-
-Output files:
-
-[ADD MODEL EVALUATION CSV FILENAME]
-[ADD ANY ADDITIONAL OUTPUT FILES, IF APPLICABLE]
+The script saves the selected model to `results/models/housing_model.pickle`, the scores to `results/tables/test_scores.csv` and a predicted-versus-actual plot to `results/figures/predicted_vs_actual.png`.
 
 Render the Quarto report after all five scripts have completed:
 ```bash
