@@ -15,7 +15,6 @@ from sklearn.model_selection import KFold, cross_val_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-
 NUMERIC_FEATURES = ["median_income", "bedrooms_per_household"]
 CATEGORICAL_FEATURES = ["ocean_proximity"]
 TARGET = "median_house_value"
