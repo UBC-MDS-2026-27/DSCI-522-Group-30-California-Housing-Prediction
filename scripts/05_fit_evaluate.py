@@ -1,11 +1,11 @@
 """Fit and evaluate regression models for California housing prices."""
 
-from pathlib import Path
 import pickle
-
+from pathlib import Path
 import click
 import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyRegressor
 from sklearn.impute import SimpleImputer
@@ -79,13 +79,19 @@ def build_pipeline(model):
     help="Path where model scores will be saved as a CSV file.",
 )
 @click.option(
+    "--plot-output",
+    type=click.Path(path_type=Path),
+    required=True,
+    help="Path where the predicted-versus-actual plot will be saved.",
+)
+@click.option(
     "--seed",
     type=int,
     default=522,
     show_default=True,
     help="Random seed used for cross-validation.",
 )
-def main(train_data, test_data, model_output, scores_output, seed):
+def main(train_data, test_data, model_output, scores_output, plot_output, seed):
     """Fit models, compare cross-validation RMSE, and evaluate on test data."""
 
     train = pd.read_csv(train_data)
@@ -143,6 +149,30 @@ def main(train_data, test_data, model_output, scores_output, seed):
 
     best_pipeline = build_pipeline(models[best_model_name])
     best_pipeline.fit(x_train, y_train)
+
+    best_predictions = best_pipeline.predict(x_test)
+
+    plot_output.parent.mkdir(parents=True, exist_ok=True)
+
+    fig, ax = plt.subplots(figsize=(6, 6))
+    ax.scatter(y_test, best_predictions, alpha=0.3)
+
+    plot_min = min(y_test.min(), best_predictions.min())
+    plot_max = max(y_test.max(), best_predictions.max())
+
+    ax.plot(
+        [plot_min, plot_max],
+        [plot_min, plot_max],
+        linestyle="--",
+        color="red",
+    )
+
+    ax.set_xlabel("Actual median house value (USD)")
+    ax.set_ylabel("Predicted median house value (USD)")
+    ax.set_title("Predicted versus actual house values")
+    fig.tight_layout()
+    fig.savefig(plot_output, dpi=300)
+    plt.close(fig)
 
     model_output.parent.mkdir(parents=True, exist_ok=True)
     scores_output.parent.mkdir(parents=True, exist_ok=True)
