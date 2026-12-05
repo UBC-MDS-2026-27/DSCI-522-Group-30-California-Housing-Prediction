@@ -11,7 +11,7 @@ Example:
         --train-output data/processed/housing_train.csv \
         --test-output data/processed/housing_test.csv \
         --final-output data/processed/housing_final.csv \
-        --seed 123
+        --seed 522
 """
 
 from pathlib import Path
@@ -115,7 +115,7 @@ def clean_and_split(data, seed):
 
     if (housing_final["households"] <= 0).any():
         raise ValueError("Households must be greater than zero.")
-        
+
     # Create bedrooms per household
     housing_final["bedrooms_per_household"] = (
         housing_final["total_bedrooms"]

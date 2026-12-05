@@ -37,6 +37,7 @@ OCEAN_CATEGORIES = [
     "ISLAND",
 ]
 
+
 def build_schema():
     """Build the Pandera schema for the California Housing dataset."""
 
@@ -64,6 +65,7 @@ def build_schema():
                     pa.Check.gt(0),
                     pa.Check(
                         lambda series: series.isna().mean() <= 0.02,
+                        ignore_na=False,
                         error="More than 2% of bedroom values are missing.",
                     ),
                 ],
@@ -91,8 +93,9 @@ def build_schema():
             ),
         },
         strict=True,
-        coerce=True,
+        coerce=False,
     )
+
 
 @click.command()
 @click.option(
@@ -124,9 +127,12 @@ def main(input_path, output_path):
     if data.isna().all(axis=1).any():
         raise ValueError("Dataset contains completely empty rows.")
 
-    # Check 4-8: Validate schema using Pandera
+    # Check 4-8: Covers column names, missingness, types, outliers and categories
     schema = build_schema()
     validated_data = schema.validate(data)
+
+    if validated_data["ocean_proximity"].nunique() < 2:
+        raise ValueError("ocean_proximity has only one category.")
 
     # Check 6: No duplicate observations
     if validated_data.duplicated().any():
