@@ -34,153 +34,58 @@ As aforementioned, the [California Housing dataset](https://www.kaggle.com/datas
 
 According to the Kaggle dataset description, the data was in Aurélien Géron's book Hands-On Machine Learning with Scikit-Learn and TensorFlow. Géron's version is a modified version of the original California Housing dataset.
 
-For reproducibility, the dataset is downloaded programmatically from Géron's Hands-On Machine Learning GitHub repository and saved to data/raw/housing.csv when the analysis is rendered.
+For reproducibility, `scripts/01_download_data.py` downloads the dataset from Géron’s Hands-On Machine Learning GitHub repository and saves it to `data/raw/california_housing_raw.csv`. The report uses the outputs created by the pipeline scripts rather than downloading data during rendering.
 
 ## Data Cleaning and Preprocessing
 
-### 1. Import libraries and load dataset
+### 1. Download and load the raw dataset
 
-```{python}
-import pandas as pd
-import numpy as np
-import urllib.request
-from pathlib import Path
+The raw California Housing data are downloaded by `scripts/01_download_data.py` from Géron’s GitHub repository and saved as `data/raw/california_housing_raw.csv`. This keeps data acquisition separate from the report and allows the same input file to be reused by the later validation and cleaning scripts.
 
-housing_url = "https://raw.githubusercontent.com/ageron/handson-ml2/master/datasets/housing/housing.csv"
+### 2. Validate the raw dataset
 
-raw_dir = Path("../data/raw")
-raw_dir.mkdir(parents=True, exist_ok=True)
+Before cleaning, `scripts/02_validate_data.py` checks the raw dataset’s file format, column names, missingness, data types, duplicate rows, value ranges, category levels, and target distribution. The script stops with an error if a validation check fails. After the train/test split, `scripts/03_clean_split.py` performs the feature-target and feature-feature correlation checks using the training data only.
 
-housing_path = raw_dir / "housing.csv"
+### 3. Handle missing values
 
-urllib.request.urlretrieve(housing_url, housing_path)
-
-housing = pd.read_csv(housing_path)
-```
-
-We imported pandas for data manipulation and NumPy for numerical operations, then downloaded the raw dataset from Géron’s GitHub repository and loaded it into Python.
-
-### 2. Inspect the dataset
-
-```{python}
-housing.head()
-housing.shape
-housing.info()
-housing.describe()
-```
-
-These functions allowed us to examine the first rows of the dataset, its dimensions, the data types, and the summary statistics to understand the dataset before cleaning it.
-
-### 3. Check missing values
-
-```{python}
-housing.isnull().sum()
-```
-
-This function allowed us to identify the missing observations. Thanks to this function, we found 207 missing values in total bedrooms. However, we retain the missing values in order to not leak data in the preprocessing stages.
+The validation script confirms that missing values occur only in the expected input columns. The cleaning and modelling workflow retains these values initially and imputes numeric predictors using statistics learned from the training data only. This prevents information leakage from the test set.
 
 ### 4. Check duplicate observations
 
-```{python}
-housing.duplicated().sum()
-```
+Duplicate observations are checked by `scripts/02_validate_data.py`. If duplicate rows are detected, the validation script stops before the data are used for cleaning or modelling.
 
-To ensure there were no duplicate values or repeated observations that might affect our analysis, we ran the above function and no duplicates were found.
+### 5. Handle categorical variables
 
-### 5. Convert categorical variable
+The `ocean_proximity` column is checked for valid category levels during validation. The cleaning and modelling workflow then treats it as a categorical predictor and encodes its levels within the modelling pipeline.
 
-```{python}
-housing["ocean_proximity"] = housing["ocean_proximity"].astype("category")
-```
+### 6. Select the analysis variables
 
-We then converted ocean proximity into a categorical variable because it represents location groups instead of continuous numerical values.
+`scripts/03_clean_split.py` selects the response variable, the numeric predictors, and the categorical predictor required for this analysis. It also creates `bedrooms_per_household` from the bedroom and household counts and writes the cleaned dataset and train/test data to `data/processed/`.
 
-### 6. Select relevant variables
+### 7. Validate the cleaned data
 
-```{python}
-housing_final = housing[
-    ["median_house_value", "median_income",
-     "total_bedrooms", "households", "ocean_proximity"]
-].copy()
-```
+The validation checks are applied before the data are cleaned and split. The resulting processed files are then used directly by the EDA and modelling scripts, so the report does not repeat these checks.
 
-This code allowed us to reduce the dataset from 10 to 5 columns removing unnecessary variables that were not relevant to our research question.
+### 8. Write the processed data
 
-### 7. Validate cleaned dataset
+`scripts/03_clean_split.py` writes the processed training and test data to:
 
-```{python}
-housing_final.isnull().sum()
-housing_final.duplicated().sum()
-housing_final.shape
-```
+- `data/processed/housing_train.csv`
+- `data/processed/housing_test.csv`
 
-A final check to confirm that the only missing values are the 207 in total bedrooms, that no duplicate rows remain, and that the dataset dimensions are as expected.
+The script also writes the cleaned dataset required by the report workflow. These files become the inputs for the EDA and model scripts.
 
-### 8. Export cleaned dataset
+## Processed data
 
-```{python}
-Path("../data/processed").mkdir(parents=True, exist_ok=True)
-
-housing_final.to_csv(
-    "../data/processed/housing_final.csv",
-    index=False
-)
-```
-
-We then saved the cleaned dataset in the processed data folder so it can be reused for exploratory data analysis and modelling without modifying the original raw data. The 207 missing total bedrooms values are intentionally retained for imputation after the train/test split.
-
-## Final results
-
-| Measure        | Before | After  |
-|----------------|--------|--------|
-| Rows           | 20,640 | 20,640 |
-| Columns        | 10     | 5      |
-| Missing values | 207    | 207    |
-| Duplicate rows | 0      | 0      |
-
-: Dataset dimensions and data quality before and after cleaning. {#tbl-cleaning}
-
-Final variables retained:
-
-- Median house value (outcome)
-- Median income (explanatory)
-- Total bedrooms (explanatory)
-- Households (explanatory)
-- Ocean proximity (explanatory)
+The validation and cleaning scripts preserve the expected observations and variables while preparing the data for analysis. The processed training and test files are written to `data/processed/` and are used by the downstream EDA and modelling scripts.
 
 ## Feature engineering
 
-```{python}
-import pandas as pd
-
-housing_features = pd.read_csv("../data/processed/housing_final.csv")
-
-housing_features["bedrooms_per_household"] = (
-    housing_features["total_bedrooms"] / housing_features["households"]
-)
-housing_features = housing_features.drop(columns=["total_bedrooms", "households"])
-
-housing_features.head()
-```
-
-Because total bedrooms counts all bedrooms in a district, it mostly reflects district size rather than the size of typical homes. We divided it by the number of households to create a bedrooms per household variable, then dropped the two original columns. This is calculated within each row, so it uses no information from other districts and can safely be done before the split. Districts with a missing total bedrooms value also have a missing bedrooms per household value; these are imputed later in the modelling pipeline using the training data only.
+`scripts/03_clean_split.py` creates `bedrooms_per_household` by dividing `total_bedrooms` by `households`. It then removes the original bedroom and household count columns from the modelling data. This calculation is performed row by row before modelling, and missing numeric values are imputed later using training data only.
 
 ## Splitting the data
 
-```{python}
-from sklearn.model_selection import train_test_split
-
-housing_train, housing_test = train_test_split(
-    housing_features, test_size=0.2, random_state=522
-)
-
-housing_train.to_csv("../data/processed/housing_train.csv", index=False)
-housing_test.to_csv("../data/processed/housing_test.csv", index=False)
-
-housing_train.shape, housing_test.shape
-```
-
-We split the data into a training set (80%) and a test set (20%) before doing any exploratory analysis or modelling, so that the test set does not influence any of our decisions. We set a random seed so that the split is the same every time the analysis is run.
+`scripts/03_clean_split.py` splits the cleaned data into training and test sets using an 80/20 split. The script accepts a `--seed` argument so that the same split can be reproduced. The test data are kept separate and are not used during exploratory analysis, model selection, or preprocessing.
 
 ## Exploratory Data Analysis
 
@@ -189,69 +94,30 @@ We explored only the training data, so that the test set does not influence any 
 ```{python}
 #| label: tbl-train-summary
 #| tbl-cap: "Summary statistics of numeric variables in the training set."
-import matplotlib.pyplot as plt
-import seaborn as sns
+import pandas as pd
 
-housing_train = pd.read_csv("../data/processed/housing_train.csv")
-
-housing_train.describe().round(2)
+pd.read_csv("../results/tables/eda_summary_stats.csv")
 ```
 
 ```{python}
-housing_train["ocean_proximity"].value_counts()
+pd.read_csv("../results/tables/eda_ocean_proximity_counts.csv")
 ```
 
-The table above summarizes the numeric variables in the training set, and the counts show how many districts fall into each ocean proximity category.
+The saved summary table describes the numeric variables in the training data. The saved category-count table shows how many training observations belong to each ocean-proximity category.
 
-```{python}
-#| label: fig-value-dist
-#| fig-cap: "Distribution of median house value in the training set."
-fig, ax = plt.subplots(figsize=(7, 5))
-ax.hist(housing_train["median_house_value"], bins=50)
-ax.set_xlabel("Median house value (USD)")
-ax.set_ylabel("Number of districts")
-plt.show()
-```
+![Distribution of median house value in the training set.](../results/figures/eda_house_value_distribution.png){#fig-value-dist}
 
 Figure 1 shows that median house value is right-skewed, with a noticeable spike at the highest value, around \$500,000.
 
-```{python}
-#| label: fig-income-value
-#| fig-cap: "Median house value against median income for districts in the training set."
-fig, ax = plt.subplots(figsize=(7, 5))
-ax.scatter(housing_train["median_income"], housing_train["median_house_value"], alpha=0.2, s=8)
-ax.set_xlabel("Median income (tens of thousands of USD)")
-ax.set_ylabel("Median house value (USD)")
-plt.show()
-```
+![Median house value against median income for districts in the training set.](../results/figures/eda_income_vs_value.png){#fig-income-value}
 
 Figure 2 shows a positive relationship between median income and median house value: districts with higher incomes tend to have more expensive homes. The horizontal line of points at about \$500,000 reflects a cap in the dataset: all districts with higher values are recorded at this maximum, so our model cannot learn to predict values above it.
 
-```{python}
-#| label: fig-bedrooms-value
-#| fig-cap: "Median house value against bedrooms per household for districts in the training set (x-axis limited to the 99th percentile)."
-upper = housing_train["bedrooms_per_household"].quantile(0.99)
-
-fig, ax = plt.subplots(figsize=(7, 5))
-ax.scatter(housing_train["bedrooms_per_household"], housing_train["median_house_value"], alpha=0.2, s=8)
-ax.set_xlim(housing_train["bedrooms_per_household"].min(), upper)
-ax.set_xlabel("Bedrooms per household")
-ax.set_ylabel("Median house value (USD)")
-plt.show()
-```
+![Median house value against bedrooms per household for districts in the training set.](../results/figures/eda_bedrooms_vs_value.png){#fig-bedrooms-value}
 
 Figure 3 shows that most districts have about one bedroom per household (roughly 0.9 to 1.2). Within this range there is no clear trend in median house value, although districts with more than about 1.25 bedrooms per household tend to have lower values, mostly below \$200,000. A small number of districts have extreme values (up to about 34), so the x-axis is limited to the 99th percentile (about 2.2) for readability.
 
-```{python}
-#| label: fig-proximity-value
-#| fig-cap: "Distribution of median house value by ocean proximity in the training set."
-order = housing_train.groupby("ocean_proximity")["median_house_value"].median().sort_values().index
-fig, ax = plt.subplots(figsize=(7, 5))
-sns.boxplot(data=housing_train, x="ocean_proximity", y="median_house_value", order=order, ax=ax)
-ax.set_xlabel("Ocean proximity")
-ax.set_ylabel("Median house value (USD)")
-plt.show()
-```
+![Distribution of median house value by ocean proximity in the training set.](../results/figures/eda_value_by_proximity.png){#fig-proximity-value}
 
 Figure 4 shows that inland districts have much lower median house values than districts near the coast, while the three coastal categories are broadly similar. The island category appears highest, but it contains very few districts, so this comparison is unreliable.
 
@@ -261,209 +127,35 @@ Figure 4 shows that inland districts have much lower median house values than di
 
 1.  **Preprocessing and baseline**
 
-```{python}
-from sklearn.compose import ColumnTransformer
-from sklearn.dummy import DummyRegressor
-from sklearn.impute import SimpleImputer
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
-
-# Load the training data only.
-housing_train = pd.read_csv("../data/processed/housing_train.csv")
-
-target = "median_house_value"
-
-numeric_features = [
-    "median_income",
-    "bedrooms_per_household",
-]
-
-categorical_features = [
-    "ocean_proximity",
-]
-
-predictor_features = numeric_features + categorical_features
-
-X_train = housing_train[predictor_features]
-y_train = housing_train[target]
-
-numeric_preprocessor = Pipeline(
-    steps=[
-        ("imputer", SimpleImputer(strategy="median")),
-        ("scaler", StandardScaler()),
-    ]
-)
-
-categorical_preprocessor = Pipeline(
-    steps=[
-        ("encoder", OneHotEncoder(handle_unknown="ignore")),
-    ]
-)
-
-preprocessor = ColumnTransformer(
-    transformers=[
-        ("numeric", numeric_preprocessor, numeric_features),
-        ("categorical", categorical_preprocessor, categorical_features),
-    ]
-)
-
-dummy_pipeline = Pipeline(
-    steps=[
-        ("preprocessor", preprocessor),
-        ("model", DummyRegressor(strategy="mean")),
-    ]
-)
-
-dummy_pipeline.fit(X_train, y_train)
-
-# Confirm that the fitted baseline can make predictions.
-dummy_predictions = dummy_pipeline.predict(X_train)
-
-print("Training rows:", X_train.shape[0])
-print("Training predictors:", X_train.shape[1])
-print("First five baseline predictions:", dummy_predictions[:5])
-```
-
-We predicted median house value using median income, bedrooms per household and ocean proximity. The numeric variables were processed with median imputation for missing values and standardization. The categorical ocean proximity variable was converted into one-hot encoded indicators using scikit-learn's [ColumnTransformer](https://scikit-learn.org/stable/modules/generated/sklearn.compose.ColumnTransformer.html). All pre-processing steps were placed inside a pipeline so that they were fitted using training data only and were repeated separately within each cross-validation fold. We also fitted a mean `DummyRegressor` as a baseline for comparing model performance.
+The preprocessing pipeline and mean baseline are implemented in `scripts/05_fit_evaluate.py`. We predicted median house value using median income, bedrooms per household and ocean proximity. The numeric variables were processed with median imputation for missing values and standardization. The categorical ocean proximity variable was converted into one-hot encoded indicators using scikit-learn's [ColumnTransformer](https://scikit-learn.org/stable/modules/generated/sklearn.compose.ColumnTransformer.html). All pre-processing steps were placed inside a pipeline so that they were fitted using training data only and were repeated separately within each cross-validation fold. We also fitted a mean `DummyRegressor` as a baseline for comparing model performance.
 
 2.  **Model Comparison and Tuning**
 
 ```{python}
 #| label: tbl-model-comparison
-#| tbl-cap: "Mean and standard deviation of five-fold cross-validation RMSE for each model."
+#| tbl-cap: "Cross-validation and test RMSE for each model."
 
-from sklearn.linear_model import LinearRegression, Ridge
-from sklearn.model_selection import GridSearchCV, cross_validate
+import pandas as pd
 
-linear_pipeline = Pipeline(steps=[
-    ("preprocessor", preprocessor),
-    ("model", LinearRegression()),
-])
-
-ridge_pipeline = Pipeline(steps=[
-    ("preprocessor", preprocessor),
-    ("model", Ridge()),
-])
-
-candidate_pipelines = {
-    "DummyRegressor": dummy_pipeline,
-    "LinearRegression": linear_pipeline,
-}
-
-cv_results = []
-
-for model_name, pipeline in candidate_pipelines.items():
-    scores = cross_validate(
-        pipeline,
-        X_train,
-        y_train,
-        cv=5,
-        scoring="neg_root_mean_squared_error",
-        n_jobs=-1,
-    )
-
-    cv_results.append({
-        "Model": model_name,
-        "Mean CV RMSE": -scores["test_score"].mean(),
-        "SD CV RMSE": scores["test_score"].std(),
-    })
-
-ridge_search = GridSearchCV(
-    ridge_pipeline,
-    param_grid={"model__alpha": [0.1, 1.0, 10.0]},
-    cv=5,
-    scoring="neg_root_mean_squared_error",
-    n_jobs=-1,
-)
-
-ridge_search.fit(X_train, y_train)
-
-best_ridge_index = ridge_search.best_index_
-
-cv_results.append({
-    "Model": "Ridge",
-    "Mean CV RMSE": -ridge_search.best_score_,
-    "SD CV RMSE": ridge_search.cv_results_["std_test_score"][best_ridge_index],
-})
-
-model_comparison = (
-    pd.DataFrame(cv_results)
-    .sort_values("Mean CV RMSE")
-    .reset_index(drop=True)
-)
-
-model_comparison.round(0)
+model_comparison = pd.read_csv("../results/tables/test_scores.csv")
+model_comparison
 ```
 
-```{python}
-best_model_name = model_comparison.loc[0, "Model"]
-print("Selected model:", best_model_name)
-
-if best_model_name == "Ridge":
-    best_pipeline = ridge_search.best_estimator_
-elif best_model_name == "LinearRegression":
-    best_pipeline = linear_pipeline
-else:
-    best_pipeline = dummy_pipeline
-```
-
-We compared a mean `DummyRegressor` with linear regression using five-fold cross-validation on the training data, following scikit-learn's [cross-validation procedure](https://scikit-learn.org/stable/modules/cross_validation.html). In each fold, the model was trained on four parts of the training data and evaluated on the remaining part. We also tuned a Ridge regression model using three regularization strengths (`alpha` = 0.1, 1.0, and 10.0) through scikit-learn's [Ridge implementation](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.Ridge.html). We used root mean squared error (RMSE) as the evaluation metric because it summarizes prediction error in the same units as house value and gives greater weight to larger errors. Lower RMSE values indicate better performance. We selected the model with the lowest mean cross-validation RMSE, keeping the test set completely separate until final evaluation.
+The model comparison and selection are performed by `scripts/05_fit_evaluate.py`. We compared a mean `DummyRegressor` with linear regression using five-fold cross-validation on the training data, following scikit-learn's [cross-validation procedure](https://scikit-learn.org/stable/modules/cross_validation.html). In each fold, the model was trained on four parts of the training data and evaluated on the remaining part. We also tuned a Ridge regression model using three regularization strengths (`alpha` = 0.1, 1.0, and 10.0) through scikit-learn's [Ridge implementation](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.Ridge.html). We used root mean squared error (RMSE) as the evaluation metric because it summarizes prediction error in the same units as house value and gives greater weight to larger errors. Lower RMSE values indicate better performance. We selected the model with the lowest mean cross-validation RMSE, keeping the test set completely separate until final evaluation.
 
 ## Model Evaluation
 
-```{python}
-from sklearn.metrics import mean_squared_error
+The selected model was fitted using the complete training data and evaluated once on the held-out test data by `scripts/05_fit_evaluate.py`. The model scores are reported in Table 2 above. We measured performance using root mean squared error (RMSE), which expresses prediction error in dollars and gives greater weight to larger errors; lower values indicate better predictive performance. The final test RMSE values are reported in the saved score table.
 
-housing_test = pd.read_csv("../data/processed/housing_test.csv")
-
-X_test = housing_test[predictor_features]
-y_test = housing_test[target]
-
-# Refit the selected pipeline using all training data.
-best_pipeline.fit(X_train, y_train)
-
-test_predictions = best_pipeline.predict(X_test)
-
-test_rmse = mean_squared_error(y_test, test_predictions) ** 0.5
-
-print("Selected model:", best_model_name)
-print("Test RMSE:", test_rmse)
-```
-
-After completing model selection using only the training data, we refitted the selected pipeline on the full training set and evaluated it once on the held-out test set. We measured performance using root mean squared error (RMSE), which expresses prediction error in dollars and gives greater weight to larger errors; lower values indicate better predictive performance. We also created a predicted-versus-actual plot, using the diagonal reference line to assess how closely the model's predictions matched the observed house values.
-
-**Predicted-versus-actual plot**
-
-```{python}
-#| label: fig-pred-actual
-#| fig-cap: "Predicted versus actual median house values for the test set, with the diagonal line showing perfect predictions."
-plt.figure(figsize=(6, 6))
-
-plt.scatter(y_test, test_predictions, alpha=0.3)
-
-plot_min = min(y_test.min(), test_predictions.min())
-plot_max = max(y_test.max(), test_predictions.max())
-
-plt.plot(
-    [plot_min, plot_max],
-    [plot_min, plot_max],
-    linestyle="--",
-    color="red",
-)
-
-plt.xlabel("Actual median house value (USD)")
-plt.ylabel("Predicted median house value (USD)")
-plt.title("Predicted versus actual house values")
-plt.show()
-```
+![Predicted versus actual median house values.](../results/figures/predicted_vs_actual.png)
 
 # Results
 
-The selected Ridge model achieved a test RMSE of approximately \$72,883 on the held-out test data. The test RMSE was similar to the cross-validation RMSE of approximately \$74,305, suggesting that the model performed similarly on unseen data. Predictions generally increased with actual house values, as shown by the upward pattern around the diagonal reference line. However, the substantial spread around the line indicates prediction errors, especially for higher-priced districts. The vertical band near \$500,000 reflects the dataset’s house-value cap.
+The Ridge regression model with `alpha = 0.1` achieved the lowest cross-validation RMSE, approximately \$74,305, and a test RMSE of approximately \$72,883. The predicted-versus-actual figure shows that predictions generally increase with observed house values, although the spread around the diagonal indicates substantial prediction error, particularly for higher-priced districts.
 
 # Discussion
 
-Our Ridge regression model predicted median house values with a test RMSE of approximately \$72,883, similar to its cross-validation RMSE of \$74,305. This is a substantial improvement over the mean baseline (cross-validation RMSE of approximately \$115,439), reducing prediction error by about 36%. This suggests that median income, bedrooms per household and ocean proximity together capture a meaningful part of the variation in housing prices across California districts. Ridge and linear regression performed almost identically, which is expected given that our model uses only three predictors, leaving little room for regularization to improve performance.
+The Ridge regression model with `alpha = 0.1` achieved a test RMSE of approximately \$72,883 and a cross-validation RMSE of approximately \$74,305. This was substantially better than the mean baseline, which had a cross-validation RMSE of approximately \$115,440, reducing cross-validation error by about 36%. This suggests that median income, bedrooms per household, and ocean proximity capture a meaningful part of the variation in housing prices across California districts.
 
 These results are consistent with our exploratory analysis. Median income showed the clearest positive relationship with house value, inland districts had noticeably lower values than coastal ones, and bedrooms per household showed only a weak relationship. However, an RMSE of about \$73,000 is still large compared to the average house value in the training data (about \$207,000), so the model is better suited to identifying broad trends than to precise predictions for individual districts.
 
