@@ -34,7 +34,7 @@ As aforementioned, the [California Housing dataset](https://www.kaggle.com/datas
 
 According to the Kaggle dataset description, the data was in Aurélien Géron's book Hands-On Machine Learning with Scikit-Learn and TensorFlow. Géron's version is a modified version of the original California Housing dataset.
 
-For reproducibility, the dataset is downloaded programmatically from Géron's Hands-On Machine Learning GitHub repository and saved to data/raw/housing.csv when the analysis is rendered.
+For reproducibility, `scripts/01_download_data.py` downloads the dataset from Géron’s Hands-On Machine Learning GitHub repository and saves it to `data/raw/california_housing_raw.csv`. The report uses the outputs created by the pipeline scripts rather than downloading data during rendering.
 
 ## Data Cleaning and Preprocessing
 
@@ -44,7 +44,7 @@ The raw California Housing data are downloaded by `scripts/01_download_data.py` 
 
 ### 2. Validate the raw dataset
 
-Before cleaning, `scripts/02_validate_data.py` checks the raw dataset’s file format, column names, missingness, data types, duplicate rows, value ranges, category levels, target distribution, and correlations. The script stops with an error if a validation check fails.
+Before cleaning, `scripts/02_validate_data.py` checks the raw dataset’s file format, column names, missingness, data types, duplicate rows, value ranges, category levels, and target distribution. The script stops with an error if a validation check fails. After the train/test split, `scripts/03_clean_split.py` performs the feature-target and feature-feature correlation checks using the training data only.
 
 ### 3. Handle missing values
 
@@ -96,7 +96,7 @@ We explored only the training data, so that the test set does not influence any 
 #| tbl-cap: "Summary statistics of numeric variables in the training set."
 import pandas as pd
 
-pd.read_csv("../results/tables/eda_train_summary.csv")
+pd.read_csv("../results/tables/eda_summary_stats.csv")
 ```
 
 ```{python}
@@ -105,19 +105,19 @@ pd.read_csv("../results/tables/eda_ocean_proximity_counts.csv")
 
 The saved summary table describes the numeric variables in the training data. The saved category-count table shows how many training observations belong to each ocean-proximity category.
 
-![Distribution of median house value in the training set.](../results/figures/eda_value_dist.png){#fig-value-dist}
+![Distribution of median house value in the training set.](../results/figures/eda_house_value_distribution.png){#fig-value-dist}
 
 Figure 1 shows that median house value is right-skewed, with a noticeable spike at the highest value, around \$500,000.
 
-![Median house value against median income for districts in the training set.](../results/figures/eda_income_value.png){#fig-income-value}
+![Median house value against median income for districts in the training set.](../results/figures/eda_income_vs_value.png){#fig-income-value}
 
 Figure 2 shows a positive relationship between median income and median house value: districts with higher incomes tend to have more expensive homes. The horizontal line of points at about \$500,000 reflects a cap in the dataset: all districts with higher values are recorded at this maximum, so our model cannot learn to predict values above it.
 
-![Median house value against bedrooms per household for districts in the training set.](../results/figures/eda_bedrooms_value.png){#fig-bedrooms-value}
+![Median house value against bedrooms per household for districts in the training set.](../results/figures/eda_bedrooms_vs_value.png){#fig-bedrooms-value}
 
 Figure 3 shows that most districts have about one bedroom per household (roughly 0.9 to 1.2). Within this range there is no clear trend in median house value, although districts with more than about 1.25 bedrooms per household tend to have lower values, mostly below \$200,000. A small number of districts have extreme values (up to about 34), so the x-axis is limited to the 99th percentile (about 2.2) for readability.
 
-![Distribution of median house value by ocean proximity in the training set.](../results/figures/eda_proximity_value.png){#fig-proximity-value}
+![Distribution of median house value by ocean proximity in the training set.](../results/figures/eda_value_by_proximity.png){#fig-proximity-value}
 
 Figure 4 shows that inland districts have much lower median house values than districts near the coast, while the three coastal categories are broadly similar. The island category appears highest, but it contains very few districts, so this comparison is unreliable.
 
@@ -156,11 +156,11 @@ The selected model was fitted using the complete training data and evaluated onc
 
 # Results
 
-The model scores are shown in the saved comparison table above. The table reports cross-validation RMSE and test RMSE for each candidate model, with lower values indicating better performance. The predicted-versus-actual figure shows how closely the selected model’s predictions match the observed test values.
+The Ridge regression model with `alpha = 0.1` achieved the lowest cross-validation RMSE, approximately \$74,305, and a test RMSE of approximately \$72,883. The predicted-versus-actual figure shows that predictions generally increase with observed house values, although the spread around the diagonal indicates substantial prediction error, particularly for higher-priced districts.
 
 # Discussion
 
-Our Ridge regression model predicted median house values with a test RMSE of approximately \$72,883, similar to its cross-validation RMSE of \$74,305. This is a substantial improvement over the mean baseline (cross-validation RMSE of approximately \$115,439), reducing prediction error by about 36%. This suggests that median income, bedrooms per household and ocean proximity together capture a meaningful part of the variation in housing prices across California districts. Ridge and linear regression performed almost identically, which is expected given that our model uses only three predictors, leaving little room for regularization to improve performance.
+The Ridge regression model with `alpha = 0.1` achieved a test RMSE of approximately \$72,883 and a cross-validation RMSE of approximately \$74,305. This was substantially better than the mean baseline, which had a cross-validation RMSE of approximately \$115,440, reducing cross-validation error by about 36%. This suggests that median income, bedrooms per household, and ocean proximity capture a meaningful part of the variation in housing prices across California districts.
 
 These results are consistent with our exploratory analysis. Median income showed the clearest positive relationship with house value, inland districts had noticeably lower values than coastal ones, and bedrooms per household showed only a weak relationship. However, an RMSE of about \$73,000 is still large compared to the average house value in the training data (about \$207,000), so the model is better suited to identifying broad trends than to precise predictions for individual districts.
 
