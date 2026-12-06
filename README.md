@@ -102,13 +102,13 @@ docker compose run --rm analysis-env \
   uv run python scripts/05_fit_evaluate.py \
   --train-data data/processed/housing_train.csv \
   --test-data data/processed/housing_test.csv \
-  --model-output results/models/housing_model.pickle \
+  --model-output results/models/best_model.pickle \
   --scores-output results/tables/test_scores.csv \
   --plot-output results/figures/predicted_vs_actual.png \
   --seed 522
 ```
 
-The script saves the selected model to `results/models/housing_model.pickle`, the scores to `results/tables/test_scores.csv` and a predicted-versus-actual plot to `results/figures/predicted_vs_actual.png`.
+The script saves the selected model to `results/models/best_model.pickle`, the scores to `results/tables/test_scores.csv` and a predicted-versus-actual plot to `results/figures/predicted_vs_actual.png`.
 
 Render the Quarto report after all five scripts have completed:
 ```bash
