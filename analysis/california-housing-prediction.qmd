@@ -100,6 +100,10 @@ pd.read_csv("../results/tables/eda_summary_stats.csv")
 ```
 
 ```{python}
+#| label: tbl-ocean-counts
+#| tbl-cap: "Number of observations in each ocean proximity category in the training set."
+import pandas as pd
+
 pd.read_csv("../results/tables/eda_ocean_proximity_counts.csv")
 ```
 
@@ -145,9 +149,9 @@ The model comparison and selection are performed by `scripts/05_fit_evaluate.py`
 
 ## Model Evaluation
 
-The selected model was fitted using the complete training data and evaluated once on the held-out test data by `scripts/05_fit_evaluate.py`. The model scores are reported in Table 2 above. We measured performance using root mean squared error (RMSE), which expresses prediction error in dollars and gives greater weight to larger errors; lower values indicate better predictive performance. The final test RMSE values are reported in the saved score table.
+The selected model was fitted using the complete training data and evaluated once on the held-out test data by `scripts/05_fit_evaluate.py`. The model scores are reported in Table @tbl-model-comparison above. We measured performance using root mean squared error (RMSE), which expresses prediction error in dollars and gives greater weight to larger errors; lower values indicate better predictive performance. The final test RMSE values are reported in the saved score table.
 
-![Predicted versus actual median house values.](../results/figures/predicted_vs_actual.png)
+![Predicted versus actual median house values.](../results/figures/predicted_vs_actual.png){#fig-predicted-vs-actual}
 
 # Results
 
