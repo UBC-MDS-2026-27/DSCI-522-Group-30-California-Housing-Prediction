@@ -1,5 +1,6 @@
-# author: Delaney
+# author: Delaney Woods, Lise Gong
 # date: 2026-12-04
+# last modified: 2026-12-10
 """Clean the California Housing data and create training and test sets.
 
 This script cleans the validated dataset, splits it into training
@@ -14,11 +15,16 @@ Example:
         --seed 522
 """
 
+import os
+import sys
 from pathlib import Path
 
 import click
 import pandas as pd
 from sklearn.model_selection import train_test_split
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.add_bedrooms_per_household import add_bedrooms_per_household
 
 TARGET_COLUMN = "median_house_value"
 
@@ -105,16 +111,8 @@ def clean_and_split(data, seed):
         "category"
     )
 
-    if (housing_final["households"] <= 0).any():
-        raise ValueError("Households must be greater than zero.")
-
-    # Create bedrooms per household
-    housing_final["bedrooms_per_household"] = (
-        housing_final["total_bedrooms"] / housing_final["households"]
-    )
-
-    # Remove the original bedroom and household columns
-    housing_final = housing_final.drop(columns=["total_bedrooms", "households"])
+    # Create bedrooms per household and drop the source columns
+    housing_final = add_bedrooms_per_household(housing_final)
 
     # Split into training and testing datasets
     train_data, test_data = train_test_split(
