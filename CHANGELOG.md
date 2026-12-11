@@ -8,3 +8,6 @@ Each entry identifies the feedback source, which Milestone, describes the change
 
 - **Peer review (reviewer: @sw-Chris):** tracked processed data files did not match the current cleaning script.
   Added ignore rules for generated raw and processed CSV files and removed the stale tracked outputs. ([#98](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/98))
+
+- **Peer review (reviewer: @sw-Chris):** `scripts/05_fit_evaluate.py` evaluated the test set for every candidate model before model selection.
+  Changed the workflow to select the best model using cross-validation RMSE first and evaluate the held-out test set only once for that model. ([#100](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/100))
