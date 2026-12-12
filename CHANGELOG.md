@@ -26,3 +26,6 @@ Each entry identifies the feedback source, which Milestone, describes the change
   
 - **TA feedback (Milestone 2):** the "Other Formats" link on the GitHub Pages report gave a 404.
   The report now renders to HTML only, so there is no broken link, and the new Makefile copies the rendered report to `docs/index.html` so the published version stays up to date. ([#104](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/104))
+
+- **Peer review (reviewer: @sw-Chris):** the report did not include the authors' affiliations, and Reference 7 did not clearly identify the cited publication or give a DOI.
+  Added each author's affiliation, updated the reference to the published American Economic Review article with its DOI, and moved all references to `references.bib`. ([#112](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/112))

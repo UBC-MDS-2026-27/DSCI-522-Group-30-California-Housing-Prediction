@@ -2,9 +2,13 @@
 title: "Predicting California Housing Prices"
 subtitle: "DSCI 522 Group 30"
 author:
-  - Delaney Woods
-  - Lise Gong
-  - Twinkle Francis Abraham
+  - name: Lise Gong
+    affiliations: Master of Data Science, University of British Columbia
+  - name: Delaney Woods
+    affiliations: Master of Data Science, University of British Columbia
+  - name: Twinkle Francis
+    affiliations: Master of Data Science, University of British Columbia
+bibliography: references.bib
 format:
   html:
     toc: true
@@ -20,11 +24,11 @@ This project investigates whether a small set of demographic and geographic vari
 
 # Introduction
 
-Housing prices are an important economic issue globally, and especially in California where housing costs can range drastically depending on location and other factors. Understanding what influences house prices can help buyers, sellers, and policymakers make more informed decisions. Factors such as household income, housing characteristics, and location may all play a role in determining property values. Previous research has found that household income, and geographic location amongst other things are important factors associated with housing values (Landvoigt et al., 2015). For example, Conroy and Milosch (2011) found that proximity to the coast is associated with higher residential property prices in San Diego County, California.
+Housing prices are an important economic issue globally, and especially in California where housing costs can range drastically depending on location and other factors. Understanding what influences house prices can help buyers, sellers, and policymakers make more informed decisions. Factors such as household income, housing characteristics, and location may all play a role in determining property values. Previous research has found that household income, and geographic location amongst other things are important factors associated with housing values [@landvoigt2015]. For example, @conroy2011 found that proximity to the coast is associated with higher residential property prices in San Diego County, California.
 
 In this project, our aim is to investigate how median household income, bedrooms per household (found through data processing), and ocean proximity are related to housing prices in California. Our research question is: Given these three variables, how well can we predict median house values across California regions?
 
-We use the California Housing dataset, published on Kaggle by Cam Nugent and based on data from the 1990 California census. Each row represents a census block group and includes information about housing and demographic characteristics. Our target variable is median house value, which represents the median house value for each area. The three explanatory variables used in our analysis are median income, total bedrooms (which we divide by the number of households to estimate bedrooms per household), and ocean proximity. The dataset was originally featured in Aurélien Géron's Hands-On Machine Learning with Scikit-Learn and TensorFlow and is downloaded directly from the author's [GitHub repository for reproducibility](https://raw.githubusercontent.com/ageron/handson-ml2/master/datasets/housing/housing.csv).
+We use the California Housing dataset, published on Kaggle by Cam Nugent and based on data from the 1990 California census [@nugent_housing]. Each row represents a census block group and includes information about housing and demographic characteristics. Our target variable is median house value, which represents the median house value for each area. The three explanatory variables used in our analysis are median income, total bedrooms (which we divide by the number of households to estimate bedrooms per household), and ocean proximity. The dataset was originally featured in Aurélien Géron's Hands-On Machine Learning with Scikit-Learn and TensorFlow and is downloaded directly from the author's [GitHub repository for reproducibility](https://raw.githubusercontent.com/ageron/handson-ml2/master/datasets/housing/housing.csv)[@geron2019].
 
 # Methods
 
@@ -131,7 +135,7 @@ Figure 4 shows that inland districts have much lower median house values than di
 
 1.  **Preprocessing and baseline**
 
-The preprocessing pipeline and mean baseline are implemented in `scripts/05_fit_evaluate.py`. We predicted median house value using median income, bedrooms per household and ocean proximity. The numeric variables were processed with median imputation for missing values and standardization. The categorical ocean proximity variable was converted into one-hot encoded indicators using scikit-learn's [ColumnTransformer](https://scikit-learn.org/stable/modules/generated/sklearn.compose.ColumnTransformer.html). All pre-processing steps were placed inside a pipeline so that they were fitted using training data only and were repeated separately within each cross-validation fold. We also fitted a mean `DummyRegressor` as a baseline for comparing model performance.
+The preprocessing pipeline and mean baseline are implemented in `scripts/05_fit_evaluate.py`. We predicted median house value using median income, bedrooms per household and ocean proximity. The numeric variables were processed with median imputation for missing values and standardization. The categorical ocean proximity variable was converted into one-hot encoded indicators using scikit-learn's [ColumnTransformer](https://scikit-learn.org/stable/modules/generated/sklearn.compose.ColumnTransformer.html)[@sklearn_columntransformer]. All pre-processing steps were placed inside a pipeline so that they were fitted using training data only and were repeated separately within each cross-validation fold. We also fitted a mean `DummyRegressor` as a baseline for comparing model performance.
 
 2.  **Model Comparison and Tuning**
 
@@ -145,7 +149,7 @@ model_comparison = pd.read_csv("../results/tables/test_scores.csv")
 model_comparison
 ```
 
-The model comparison and selection are performed by `scripts/05_fit_evaluate.py`. We compared a mean `DummyRegressor` with linear regression using five-fold cross-validation on the training data, following scikit-learn's [cross-validation procedure](https://scikit-learn.org/stable/modules/cross_validation.html). In each fold, the model was trained on four parts of the training data and evaluated on the remaining part. We also tuned a Ridge regression model using three regularization strengths (`alpha` = 0.1, 1.0, and 10.0) through scikit-learn's [Ridge implementation](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.Ridge.html). We used root mean squared error (RMSE) as the evaluation metric because it summarizes prediction error in the same units as house value and gives greater weight to larger errors. Lower RMSE values indicate better performance. We selected the model with the lowest mean cross-validation RMSE, keeping the test set completely separate until final evaluation.
+The model comparison and selection are performed by `scripts/05_fit_evaluate.py`. We compared a mean `DummyRegressor` with linear regression using five-fold cross-validation on the training data, following scikit-learn's [cross-validation procedure](https://scikit-learn.org/stable/modules/cross_validation.html)[@sklearn_crossval]. In each fold, the model was trained on four parts of the training data and evaluated on the remaining part. We also tuned a Ridge regression model using three regularization strengths (`alpha` = 0.1, 1.0, and 10.0) through scikit-learn's [Ridge implementation](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.Ridge.html)[@sklearn_ridge]. We used root mean squared error (RMSE) as the evaluation metric because it summarizes prediction error in the same units as house value and gives greater weight to larger errors. Lower RMSE values indicate better performance. We selected the model with the lowest mean cross-validation RMSE, keeping the test set completely separate until final evaluation.
 
 ## Model Evaluation
 
@@ -168,17 +172,3 @@ Our analysis has several limitations. House values in the dataset are capped at 
 Future work could include additional predictors such as housing age, population density or geographic coordinates, explore non-linear models such as random forests or gradient boosting, and handle the capped values, for example by excluding or separately modelling districts at the cap.
 
 # References
-
-1.  Nugent, C. (n.d.). *California Housing Prices* \[Data set\]. Kaggle. <https://www.kaggle.com/datasets/camnugent/california-housing-prices/data>
-
-2.  Géron, A. (2019). *Hands-on machine learning with Scikit-Learn, Keras, and TensorFlow* (2nd ed.). O’Reilly Media. <https://raw.githubusercontent.com/ageron/handson-ml2/master/datasets/housing/housing.csv>
-
-3.  Scikit-learn developers. (n.d.). *Column Transformer*. Scikit-learn. <https://scikit-learn.org/stable/modules/generated/sklearn.compose.ColumnTransformer.html>
-
-4.  Scikit-learn developers. (n.d.). *Cross-validation: evaluating estimator performance*. Scikit-learn. <https://scikit-learn.org/stable/modules/cross_validation.html>
-
-5.  Scikit-learn developers. (n.d.). *Ridge*. Scikit-learn. <https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.Ridge.html>
-
-6.  Conroy, S. J., & Milosch, J. L. (2011). *An estimation of the coastal premium for residential housing prices in San Diego County*. Real Estate Finance and Economics, 42, 211–228. <https://doi.org/10.1007/s11146-009-9195-x>
-
-7.  Landvoigt, T., Piazzesi, M., & Schneider, M. (2015). *The housing market(s) of San Diego*. National Bureau of Economic Research. <https://www.nber.org/system/files/working_papers/w17723/w17723.pdf>
