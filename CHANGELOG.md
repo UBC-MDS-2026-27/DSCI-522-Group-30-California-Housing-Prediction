@@ -20,3 +20,6 @@ Each entry identifies the feedback source, which Milestone, describes the change
 
 - **TA feedback (Milestone 2):** not all team members were listed as authors in `pyproject.toml`.
   All three members are now listed as authors. ([#94](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/94))
+
+- **TA feedback (Milestone 2):** the "Other Formats" link on the GitHub Pages report gave a 404.
+  The report now renders to HTML only, so there is no broken link, and the new Makefile copies the rendered report to `docs/index.html` so the published version stays up to date. ([#104](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/104))
