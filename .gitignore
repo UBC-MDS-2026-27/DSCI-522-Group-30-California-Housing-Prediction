@@ -27,3 +27,15 @@ venv/
 # Temporary files
 *.tmp
 *.log
+
+# Generated data
+data/raw/*.csv
+data/processed/*.csv
+
+# Generated results and report (rebuilt by make all)
+results/figures/*.png
+results/tables/*.csv
+results/models/*.pickle
+analysis/california-housing-prediction.html
+analysis/california-housing-prediction.pdf
+analysis/california-housing-prediction_files/

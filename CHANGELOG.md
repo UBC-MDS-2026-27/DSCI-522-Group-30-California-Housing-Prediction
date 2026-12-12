@@ -1,0 +1,25 @@
+# Changelog
+
+## Milestone 4 fixes
+
+This file records fixes made in response to TA feedback and peer reviews.
+
+Each entry identifies the feedback source, which Milestone, describes the change, and links to the pull request that implemented it.
+
+- **Peer review (reviewer: @sw-Chris):** tracked processed data files did not match the current cleaning script.
+  Added ignore rules for generated raw and processed CSV files and removed the stale tracked outputs. ([#98](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/98))
+
+- **Peer review (reviewer: @sw-Chris):** `scripts/05_fit_evaluate.py` evaluated the test set for every candidate model before model selection.
+  Changed the workflow to select the best model using cross-validation RMSE first and evaluate the held-out test set only once for that model. ([#100](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/100))
+
+- **TA feedback (Milestone 2):** Python version was pinned with `>=` instead of `==`.
+  Pinned Python to 3.14.4 in `pyproject.toml` and `.python-version`. ([#94](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/94))
+
+- **TA feedback (Milestone 2):** the project version in `pyproject.toml` was not updated after major changes.
+  Bumped the version to 3.0.0. ([#94](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/94))
+
+- **TA feedback (Milestone 2):** not all team members were listed as authors in `pyproject.toml`.
+  All three members are now listed as authors. ([#94](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/94))
+
+- **TA feedback (Milestone 2):** the "Other Formats" link on the GitHub Pages report gave a 404.
+  The report now renders to HTML only, so there is no broken link, and the new Makefile copies the rendered report to `docs/index.html` so the published version stays up to date. ([#104](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/104))
