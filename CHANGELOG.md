@@ -20,3 +20,6 @@ Each entry identifies the feedback source, which Milestone, describes the change
 
 - **TA feedback (Milestone 2):** not all team members were listed as authors in `pyproject.toml`.
   All three members are now listed as authors. ([#94](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/94))
+
+- **Peer review (reviewer: @sw-Chris):** the README said to run "four" analysis scripts when there were five, and did not explain how to publish the rendered report to `docs/index.html` for GitHub Pages.
+  Replaced the script-by-script commands with `make all` and `make clean`, explained that `make all` renders the report and copies it to `docs/index.html` for GitHub Pages, and added instructions for running the tests. ([#105](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/105))
