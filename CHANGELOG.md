@@ -26,3 +26,6 @@ Each entry identifies the feedback source, which Milestone, describes the change
   
 - **TA feedback (Milestone 2):** the "Other Formats" link on the GitHub Pages report gave a 404.
   The report now renders to HTML only, so there is no broken link, and the new Makefile copies the rendered report to `docs/index.html` so the published version stays up to date. ([#104](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/104))
+
+- **TA feedback (given verbally in class):** tables and figures needed to appear in order, each with a descriptive heading, and tables needed to be referenced by number.
+  Ordered the tables and figures, gave each a descriptive caption, and referred to tables by number using cross-references. ([#99](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/99))
