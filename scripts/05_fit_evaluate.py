@@ -3,53 +3,19 @@
 import pickle
 from pathlib import Path
 import click
-import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyRegressor
-from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LinearRegression, Ridge
-from sklearn.metrics import mean_squared_error
-from sklearn.model_selection import KFold, cross_val_score
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+import os
+import sys
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.evaluate_models import evaluate_models
 
 NUMERIC_FEATURES = ["median_income", "bedrooms_per_household"]
 CATEGORICAL_FEATURES = ["ocean_proximity"]
 TARGET = "median_house_value"
-
-
-def build_pipeline(model):
-    """Build a preprocessing and regression pipeline."""
-
-    numeric_pipeline = Pipeline(
-        steps=[
-            ("imputer", SimpleImputer(strategy="median")),
-            ("scaler", StandardScaler()),
-        ]
-    )
-
-    categorical_pipeline = Pipeline(
-        steps=[
-            ("imputer", SimpleImputer(strategy="most_frequent")),
-            ("onehot", OneHotEncoder(handle_unknown="ignore")),
-        ]
-    )
-
-    preprocessor = ColumnTransformer(
-        transformers=[
-            ("numeric", numeric_pipeline, NUMERIC_FEATURES),
-            ("categorical", categorical_pipeline, CATEGORICAL_FEATURES),
-        ]
-    )
-
-    return Pipeline(
-        steps=[
-            ("preprocessor", preprocessor),
-            ("model", model),
-        ]
-    )
 
 
 @click.command()
@@ -110,45 +76,16 @@ def main(train_data, test_data, model_output, scores_output, plot_output, seed):
         "Ridge_alpha_10.0": Ridge(alpha=10.0),
     }
 
-    cross_validation = KFold(
-        n_splits=5,
-        shuffle=True,
-        random_state=seed,
+    scores, best_model_name, best_pipeline, best_predictions = evaluate_models(
+        x_train,
+        y_train,
+        x_test,
+        y_test,
+        models,
+        NUMERIC_FEATURES,
+        CATEGORICAL_FEATURES,
+        seed=seed,
     )
-
-    results = []
-
-    for model_name, model in models.items():
-        pipeline = build_pipeline(model)
-
-        cv_scores = cross_val_score(
-            pipeline,
-            x_train,
-            y_train,
-            cv=cross_validation,
-            scoring="neg_root_mean_squared_error",
-        )
-
-        cv_rmse = -cv_scores.mean()
-
-        results.append(
-            {
-                "model": model_name,
-                "cv_rmse": cv_rmse,
-            }
-        )
-
-    scores = pd.DataFrame(results).sort_values("cv_rmse")
-    best_model_name = scores.iloc[0]["model"]
-
-    best_pipeline = build_pipeline(models[best_model_name])
-    best_pipeline.fit(x_train, y_train)
-
-    best_predictions = best_pipeline.predict(x_test)
-    best_test_rmse = np.sqrt(mean_squared_error(y_test, best_predictions))
-
-    scores["test_rmse"] = np.nan
-    scores.loc[scores["model"] == best_model_name, "test_rmse"] = best_test_rmse
 
     plot_output.parent.mkdir(parents=True, exist_ok=True)
 
