@@ -62,6 +62,8 @@ def test_test_rmse_is_reported_only_for_selected_model():
     non_missing = scores["test_rmse"].notna()
     assert non_missing.sum() == 1
     assert scores.loc[non_missing, "model"].iloc[0] == best_model_name
+    assert scores["n_train"].iloc[0] == len(data[0])
+    assert scores["n_test"].iloc[0] == len(data[2])
 
 
 def test_missing_numeric_value_is_imputed():
