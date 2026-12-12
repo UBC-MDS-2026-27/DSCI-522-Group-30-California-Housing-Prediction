@@ -53,9 +53,12 @@ analysis/california-housing-prediction.html: analysis/california-housing-predict
 	uv run quarto render analysis/california-housing-prediction.qmd
 
 # Copy the rendered report to docs/ for GitHub Pages
-publish: analysis/california-housing-prediction.html
+docs/index.html: analysis/california-housing-prediction.html
 	mkdir -p docs
 	cp analysis/california-housing-prediction.html docs/index.html
+
+# Publish the report to GitHub Pages
+publish: docs/index.html
 
 # Delete everything the pipeline made, but keep docs/ for GitHub Pages
 clean:
