@@ -9,7 +9,22 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 
 def build_pipeline(model, numeric_features, categorical_features):
-    """Build a preprocessing and regression pipeline."""
+    """Build a preprocessing and regression pipeline.
+
+    Parameters
+    ----------
+    model : estimator
+        Scikit-learn regression estimator.
+    numeric_features : list[str]
+        Names of numeric predictor columns.
+    categorical_features : list[str]
+        Names of categorical predictor columns.
+
+    Returns
+    -------
+    Pipeline
+        A pipeline containing preprocessing steps and the regression model.
+    """
 
     numeric_pipeline = Pipeline(
         steps=[
@@ -50,7 +65,38 @@ def evaluate_models(
     categorical_features,
     seed=522,
 ):
-    """Compare models using CV and evaluate the selected model on test data."""
+    """Compare regression models and evaluate the selected model.
+
+    Parameters
+    ----------
+    x_train : pandas.DataFrame
+        Training predictor data.
+    y_train : pandas.Series
+        Training target values.
+    x_test : pandas.DataFrame
+        Held-out predictor data.
+    y_test : pandas.Series
+        Held-out target values.
+    models : dict[str, estimator]
+        Candidate regression models keyed by model name.
+    numeric_features : list[str]
+        Names of numeric predictor columns.
+    categorical_features : list[str]
+        Names of categorical predictor columns.
+    seed : int, default=522
+       Random seed used to shuffle the cross-validation folds.
+
+    Returns
+    -------
+    tuple
+       A tuple containing the score table, selected model name, fitted
+       selected-model pipeline, and selected-model test predictions.
+
+    Raises
+    ------
+    ValueError
+        If the training predictors and target have different lengths.
+    """
 
     cross_validation = KFold(
         n_splits=5,
