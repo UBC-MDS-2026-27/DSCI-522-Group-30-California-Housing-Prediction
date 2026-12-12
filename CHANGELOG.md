@@ -26,3 +26,6 @@ Each entry identifies the feedback source, which Milestone, describes the change
   
 - **TA feedback (Milestone 2):** the "Other Formats" link on the GitHub Pages report gave a 404.
   The report now renders to HTML only, so there is no broken link, and the new Makefile copies the rendered report to `docs/index.html` so the published version stays up to date. ([#104](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/104))
+
+  - **Peer review (reviewer: @trnghia24):** the committed HTML and PDF reports in `analysis/` showed an older version of the analysis than `docs/index.html`.
+  Removed the outdated report files and stopped tracking generated reports. ([80bfdb0](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/commit/80bfdb0))
