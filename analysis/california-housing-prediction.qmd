@@ -1,6 +1,7 @@
 ---
 title: "Predicting California Housing Prices"
 subtitle: "DSCI 522 Group 30"
+date: 2026-12-14
 author:
   - name: Lise Gong
     affiliations: Master of Data Science, University of British Columbia
@@ -13,14 +14,38 @@ format:
   html:
     toc: true
     toc-depth: 3
-    code-fold: true
+    echo: false
     embed-resources: true
 jupyter: python3
 ---
 
 # Summary
 
-This project investigates whether a small set of demographic and geographic variables can be used to predict median house values across California districts. Using 20,640 observations from the [**California Housing dataset**](https://www.kaggle.com/datasets/camnugent/california-housing-prices/data), we modelled median house value from median income, bedrooms per household and ocean proximity to better understand which factors are associated with housing prices. Numeric missing values and categorical predictors were handled within a training-only preprocessing pipeline to avoid information leakage. We compared a mean baseline, linear regression and Ridge regression using five-fold cross-validation, selecting Ridge as the best-performing model. It achieved a cross-validation root mean squared error (RMSE) of approximately \$74,305 and a test RMSE of approximately \$72,883, indicating similar performance on unseen districts. Although predictions generally tracked actual values, errors remained substantial for some high-priced districts. The dataset’s upper-value cap near \$500,000 further limits the model’s ability to represent the full range of housing prices.
+```{python}
+#| include: false
+import pandas as pd
+
+scores = pd.read_csv("../results/tables/test_scores.csv")
+stats = pd.read_csv("../results/tables/eda_summary_stats.csv", index_col=0)
+train = pd.read_csv("../data/processed/housing_train.csv")
+
+best = scores.loc[scores["cv_rmse"].idxmin()]
+base = scores.loc[scores["model"] == "DummyRegressor"].iloc[0]
+
+n_total = f"{int(best['n_train'] + best['n_test']):,}"
+alpha = best["model"].split("_")[-1]
+cv_rmse = f"{best['cv_rmse']:,.0f}"
+test_rmse = f"{best['test_rmse']:,.0f}"
+base_rmse = f"{base['cv_rmse']:,.0f}"
+reduction = f"{1 - best['cv_rmse'] / base['cv_rmse']:.0%}"
+rmse_round = f"{round(best['test_rmse'], -3):,.0f}"
+mean_value = f"{round(stats.loc['mean', 'median_house_value'], -3):,.0f}"
+cap_value = f"{round(stats.loc['max', 'median_house_value'], -3):,.0f}"
+max_bedrooms = f"{stats.loc['max', 'bedrooms_per_household']:.0f}"
+q99_bedrooms = f"{train['bedrooms_per_household'].quantile(0.99):.1f}"
+```
+
+This project investigates whether a small set of demographic and geographic variables can be used to predict median house values across California districts. Using `{python} n_total` observations from the [**California Housing dataset**](https://www.kaggle.com/datasets/camnugent/california-housing-prices/data), we modelled median house value from median income, bedrooms per household and ocean proximity to better understand which factors are associated with housing prices. Numeric missing values and categorical predictors were handled within a training-only preprocessing pipeline to avoid information leakage. We compared a mean baseline, linear regression and Ridge regression using five-fold cross-validation, selecting Ridge as the best-performing model. It achieved a cross-validation root mean squared error (RMSE) of approximately \$`{python} cv_rmse` and a test RMSE of approximately \$`{python} test_rmse`, indicating similar performance on unseen districts. Although predictions generally tracked actual values, errors remained substantial for some high-priced districts. The dataset’s upper-value cap near \$`{python} cap_value` further limits the model’s ability to represent the full range of housing prices.
 
 # Introduction
 
@@ -34,62 +59,15 @@ We use the California Housing dataset, published on Kaggle by Cam Nugent and bas
 
 ## Data Source
 
-As aforementioned, the [California Housing dataset](https://www.kaggle.com/datasets/camnugent/california-housing-prices/data) was originally obtained from Kaggle, uploaded by Cam Nugent under the title California Housing Prices. The dataset contains information from the 1990 California census and includes 20,640 observations and 10 variables - 5 of which we retain in order to answer our research question.
+The [California Housing dataset](https://www.kaggle.com/datasets/camnugent/california-housing-prices/data), published on Kaggle by Cam Nugent, contains information from the 1990 California census, with `{python} n_total` observations and 10 variables, 5 of which we retain to answer our research question. It is a modified version of the original California Housing dataset, used by Aurélien Géron in *Hands-On Machine Learning with Scikit-Learn and TensorFlow*. For reproducibility, we download it directly from Géron's GitHub repository.
 
-According to the Kaggle dataset description, the data was in Aurélien Géron's book Hands-On Machine Learning with Scikit-Learn and TensorFlow. Géron's version is a modified version of the original California Housing dataset.
+## Data Validation and Cleaning
 
-For reproducibility, `scripts/01_download_data.py` downloads the dataset from Géron’s Hands-On Machine Learning GitHub repository and saves it to `data/raw/california_housing_raw.csv`. The report uses the outputs created by the pipeline scripts rather than downloading data during rendering.
+Before cleaning, we checked the raw data's file format, column names, missing values, data types, duplicate rows, value ranges, category levels and target distribution. The analysis stops if any of these checks fail. We then selected our variables and calculated bedrooms per household by dividing the total number of bedrooms by the number of households.
 
-## Data Cleaning and Preprocessing
+## Splitting the Data
 
-### 1. Download and load the raw dataset
-
-The raw California Housing data are downloaded by `scripts/01_download_data.py` from Géron’s GitHub repository and saved as `data/raw/california_housing_raw.csv`. This keeps data acquisition separate from the report and allows the same input file to be reused by the later validation and cleaning scripts.
-
-### 2. Validate the raw dataset
-
-Before cleaning, `scripts/02_validate_data.py` checks the raw dataset’s file format, column names, missingness, data types, duplicate rows, value ranges, category levels, and target distribution. The script stops with an error if a validation check fails. After the train/test split, `scripts/03_clean_split.py` performs the feature-target and feature-feature correlation checks using the training data only.
-
-### 3. Handle missing values
-
-The validation script confirms that missing values occur only in the expected input columns. The cleaning and modelling workflow retains these values initially and imputes numeric predictors using statistics learned from the training data only. This prevents information leakage from the test set.
-
-### 4. Check duplicate observations
-
-Duplicate observations are checked by `scripts/02_validate_data.py`. If duplicate rows are detected, the validation script stops before the data are used for cleaning or modelling.
-
-### 5. Handle categorical variables
-
-The `ocean_proximity` column is checked for valid category levels during validation. The cleaning and modelling workflow then treats it as a categorical predictor and encodes its levels within the modelling pipeline.
-
-### 6. Select the analysis variables
-
-`scripts/03_clean_split.py` selects the response variable, the numeric predictors, and the categorical predictor required for this analysis. It also creates `bedrooms_per_household` from the bedroom and household counts and writes the cleaned dataset and train/test data to `data/processed/`.
-
-### 7. Validate the cleaned data
-
-The validation checks are applied before the data are cleaned and split. The resulting processed files are then used directly by the EDA and modelling scripts, so the report does not repeat these checks.
-
-### 8. Write the processed data
-
-`scripts/03_clean_split.py` writes the processed training and test data to:
-
-- `data/processed/housing_train.csv`
-- `data/processed/housing_test.csv`
-
-The script also writes the cleaned dataset required by the report workflow. These files become the inputs for the EDA and model scripts.
-
-## Processed data
-
-The validation and cleaning scripts preserve the expected observations and variables while preparing the data for analysis. The processed training and test files are written to `data/processed/` and are used by the downstream EDA and modelling scripts.
-
-## Feature engineering
-
-`scripts/03_clean_split.py` creates `bedrooms_per_household` by dividing `total_bedrooms` by `households`. It then removes the original bedroom and household count columns from the modelling data. This calculation is performed row by row before modelling, and missing numeric values are imputed later using training data only.
-
-## Splitting the data
-
-`scripts/03_clean_split.py` splits the cleaned data into training and test sets using an 80/20 split. The script accepts a `--seed` argument so that the same split can be reproduced. The test data are kept separate and are not used during exploratory analysis, model selection, or preprocessing.
+We split the data into training (80%) and test (20%) sets using a fixed random seed, so the same split can be reproduced. Using only the training data, we also checked the correlations between the predictors and the target, and among the predictors. The test data were not used during exploratory analysis, model selection or preprocessing. Missing numeric values were filled in using values learned from the training data only, which prevents information from the test set leaking into the model.
 
 ## Exploratory Data Analysis
 
@@ -98,74 +76,83 @@ We explored only the training data, so that the test set does not influence any 
 ```{python}
 #| label: tbl-train-summary
 #| tbl-cap: "Summary statistics of numeric variables in the training set."
-import pandas as pd
-
-pd.read_csv("../results/tables/eda_summary_stats.csv")
+stats.rename(columns={
+    "median_house_value": "Median house value",
+    "median_income": "Median income",
+    "bedrooms_per_household": "Bedrooms per household",
+})
 ```
 
 ```{python}
 #| label: tbl-ocean-counts
 #| tbl-cap: "Number of observations in each ocean proximity category in the training set."
-import pandas as pd
-
-pd.read_csv("../results/tables/eda_ocean_proximity_counts.csv")
+counts = pd.read_csv("../results/tables/eda_ocean_proximity_counts.csv")
+counts.columns = ["Ocean proximity", "Districts"]
+counts.set_index("Ocean proximity")
 ```
 
 @tbl-train-summary describes the numeric variables in the training data, and @tbl-ocean-counts shows how many training observations belong to each ocean-proximity category.
 
-![Distribution of median house value in the training set.](../results/figures/eda_house_value_distribution.png){#fig-value-dist width="80%}
+![Distribution of median house value in the training set.](../results/figures/eda_house_value_distribution.png){#fig-value-dist width="\"80%"}
 
 @fig-value-dist shows that median house value is right-skewed, with a noticeable spike at the highest value, around \$500,000.
 
-![Median house value against median income for districts in the training set.](../results/figures/eda_income_vs_value.png){#fig-income-value width="80%}
+![Median house value against median income for districts in the training set.](../results/figures/eda_income_vs_value.png){#fig-income-value width="\"80%"}
 
-@fig-income-value shows a positive relationship between median income and median house value: districts with higher incomes tend to have more expensive homes. The horizontal line of points at about \$500,000 reflects a cap in the dataset: all districts with higher values are recorded at this maximum, so our model cannot learn to predict values above it.
+@fig-income-value shows a positive relationship between median income and median house value: districts with higher incomes tend to have more expensive homes. The horizontal line of points at about \$`{python} cap_value` reflects a cap in the dataset: all districts with higher values are recorded at this maximum, so our model cannot learn to predict values above it.
 
-![Median house value against bedrooms per household for districts in the training set.](../results/figures/eda_bedrooms_vs_value.png){#fig-bedrooms-value width="80%}
+![Median house value against bedrooms per household for districts in the training set.](../results/figures/eda_bedrooms_vs_value.png){#fig-bedrooms-value width="\"80%"}
 
-@fig-bedrooms-value shows that most districts have about one bedroom per household (roughly 0.9 to 1.2). Within this range there is no clear trend in median house value, although districts with more than about 1.25 bedrooms per household tend to have lower values, mostly below \$200,000. A small number of districts have extreme values (up to about 34), so the x-axis is limited to the 99th percentile (about 2.2) for readability.
+@fig-bedrooms-value shows that most districts have about one bedroom per household (roughly 0.9 to 1.2). Within this range there is no clear trend in median house value, although districts with more than about 1.25 bedrooms per household tend to have lower values, mostly below \$200,000. A small number of districts have extreme values (up to about `{python} max_bedrooms`), so the x-axis is limited to the 99th percentile (about `{python} q99_bedrooms`) for readability.
 
-![Distribution of median house value by ocean proximity in the training set.](../results/figures/eda_value_by_proximity.png){#fig-proximity-value width="80%}
+![Distribution of median house value by ocean proximity in the training set.](../results/figures/eda_value_by_proximity.png){#fig-proximity-value width="\"80%"}
 
 @fig-proximity-value shows that inland districts have much lower median house values than districts near the coast, while the three coastal categories are broadly similar. The island category appears highest, but it contains very few districts, so this comparison is unreliable.
 
-**Takeaway**: Overall, median income and ocean proximity appear to be the most useful predictors of median house value, while bedrooms per household shows only a weak relationship. The cap on house values at about \$500,000 is a limitation we will keep in mind when evaluating our model.
+**Takeaway**: Overall, median income and ocean proximity appear to be the most useful predictors of median house value, while bedrooms per household shows only a weak relationship. The cap on house values at about \$`{python} cap_value` is a limitation we will keep in mind when evaluating our model.
 
 ## Model Development
 
 1.  **Preprocessing and baseline**
 
-The preprocessing pipeline and mean baseline are implemented in `scripts/05_fit_evaluate.py`. We predicted median house value using median income, bedrooms per household and ocean proximity. The numeric variables were processed with median imputation for missing values and standardization. The categorical ocean proximity variable was converted into one-hot encoded indicators using scikit-learn's [ColumnTransformer](https://scikit-learn.org/stable/modules/generated/sklearn.compose.ColumnTransformer.html) [@sklearn_columntransformer]. All pre-processing steps were placed inside a pipeline so that they were fitted using training data only and were repeated separately within each cross-validation fold. We also fitted a mean `DummyRegressor` as a baseline for comparing model performance.
+We predicted median house value using median income, bedrooms per household and ocean proximity. The numeric variables were processed with median imputation for missing values and standardization. The categorical ocean proximity variable was converted into one-hot encoded indicators using scikit-learn's [ColumnTransformer](https://scikit-learn.org/stable/modules/generated/sklearn.compose.ColumnTransformer.html) [@sklearn_columntransformer]. All pre-processing steps were placed inside a pipeline so that they were fitted using training data only and were repeated separately within each cross-validation fold. We also fitted a mean `DummyRegressor` as a baseline for comparing model performance.
 
 2.  **Model Comparison and Tuning**
 
 ```{python}
 #| label: tbl-model-comparison
 #| tbl-cap: "Cross-validation and test RMSE for each model."
-
-import pandas as pd
-
-model_comparison = pd.read_csv("../results/tables/test_scores.csv")
-model_comparison
+table = scores[["model", "cv_rmse", "test_rmse"]].copy()
+for col in ["cv_rmse", "test_rmse"]:
+    table[col] = table[col].map(lambda x: "–" if pd.isna(x) else f"{x:,.0f}")
+table["model"] = table["model"].replace({
+    "Ridge_alpha_0.1": "Ridge (alpha = 0.1)",
+    "Ridge_alpha_1.0": "Ridge (alpha = 1.0)",
+    "Ridge_alpha_10.0": "Ridge (alpha = 10.0)",
+    "LinearRegression": "Linear regression",
+    "DummyRegressor": "Mean baseline",
+})
+table.columns = ["Model", "Cross-validation RMSE", "Test RMSE"]
+table.set_index("Model")
 ```
 
-The model comparison and selection are performed by `scripts/05_fit_evaluate.py`. We compared a mean `DummyRegressor` with linear regression using five-fold cross-validation on the training data, following scikit-learn's [cross-validation procedure](https://scikit-learn.org/stable/modules/cross_validation.html) [@sklearn_crossval]. In each fold, the model was trained on four parts of the training data and evaluated on the remaining part. We also tuned a Ridge regression model using three regularization strengths (`alpha` = 0.1, 1.0, and 10.0) through scikit-learn's [Ridge implementation](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.Ridge.html) [@sklearn_ridge]. We used root mean squared error (RMSE) as the evaluation metric because it summarizes prediction error in the same units as house value and gives greater weight to larger errors. Lower RMSE values indicate better performance. We selected the model with the lowest mean cross-validation RMSE, keeping the test set completely separate until final evaluation.
+We compared a mean `DummyRegressor` with linear regression using five-fold cross-validation on the training data, following scikit-learn's [cross-validation procedure](https://scikit-learn.org/stable/modules/cross_validation.html) [@sklearn_crossval]. In each fold, the model was trained on four parts of the training data and evaluated on the remaining part. We also tuned a Ridge regression model using three regularization strengths (`alpha` = 0.1, 1.0, and 10.0) through scikit-learn's [Ridge implementation](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.Ridge.html) [@sklearn_ridge]. We used root mean squared error (RMSE) as the evaluation metric because it summarizes prediction error in the same units as house value and gives greater weight to larger errors. Lower RMSE values indicate better performance. We selected the model with the lowest mean cross-validation RMSE, keeping the test set completely separate until final evaluation.
 
 ## Model Evaluation
 
-The selected model was fitted using the complete training data and evaluated once on the held-out test data by `scripts/05_fit_evaluate.py`. The model scores are reported in @tbl-model-comparison. We measured performance using root mean squared error (RMSE), which expresses prediction error in dollars and gives greater weight to larger errors; lower values indicate better predictive performance.
+The selected model was fitted using the complete training data and evaluated once on the held-out test data. The model scores are reported in @tbl-model-comparison. We measured performance using root mean squared error (RMSE), which expresses prediction error in dollars and gives greater weight to larger errors; lower values indicate better predictive performance.
 
 ![Predicted versus actual median house values.](../results/figures/predicted_vs_actual.png){#fig-predicted-vs-actual width="80%"}
 
 # Results
 
-The Ridge regression model with `alpha = 0.1` achieved the lowest cross-validation RMSE, approximately \$74,305, and a test RMSE of approximately \$72,883. @fig-predicted-vs-actual shows that predictions generally increase with observed house values, although the spread around the diagonal indicates substantial prediction error, particularly for higher-priced districts.
+The Ridge regression model with alpha = `{python} alpha` achieved the lowest cross-validation RMSE, approximately \$`{python} cv_rmse`, and a test RMSE of approximately \$`{python} test_rmse`. @fig-predicted-vs-actual shows that predictions generally increase with observed house values, although the spread around the diagonal indicates substantial prediction error, particularly for higher-priced districts.
 
 # Discussion
 
-The Ridge regression model with `alpha = 0.1` achieved a test RMSE of approximately \$72,883 and a cross-validation RMSE of approximately \$74,305. This was substantially better than the mean baseline, which had a cross-validation RMSE of approximately \$115,440, reducing cross-validation error by about 36%. This suggests that median income, bedrooms per household, and ocean proximity capture a meaningful part of the variation in housing prices across California districts.
+The Ridge regression model with alpha = `{python} alpha` achieved a test RMSE of approximately \$`{python} test_rmse` and a cross-validation RMSE of approximately \$`{python} cv_rmse`. This was substantially better than the mean baseline, which had a cross-validation RMSE of approximately \$`{python} base_rmse`, reducing cross-validation error by about `{python} reduction`. This suggests that median income, bedrooms per household, and ocean proximity capture a meaningful part of the variation in housing prices across California districts.
 
-These results are consistent with our exploratory analysis. Median income showed the clearest positive relationship with house value, inland districts had noticeably lower values than coastal ones, and bedrooms per household showed only a weak relationship. However, an RMSE of about \$73,000 is still large compared to the average house value in the training data (about \$207,000), so the model is better suited to identifying broad trends than to precise predictions for individual districts.
+These results are consistent with our exploratory analysis. Median income showed the clearest positive relationship with house value, inland districts had noticeably lower values than coastal ones, and bedrooms per household showed only a weak relationship. However, an RMSE of about \$`{python} rmse_round` is still large compared to the average house value in the training data (about \$`{python} mean_value`), so the model is better suited to identifying broad trends than to precise predictions for individual districts.
 
 Our analysis has several limitations. House values in the dataset are capped at about \$500,000, so the most expensive districts are recorded at this maximum. As @fig-predicted-vs-actual shows, this leads the model to underpredict many high-value districts while sometimes predicting values above the cap. The data are also from the 1990 census and may not reflect current housing markets, and the island category contains very few districts, so its estimates are unreliable. Finally, we only considered linear models with three predictors.
 
