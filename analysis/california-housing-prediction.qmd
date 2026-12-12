@@ -149,7 +149,7 @@ The model comparison and selection are performed by `scripts/05_fit_evaluate.py`
 
 ## Model Evaluation
 
-The selected model was fitted using the complete training data and evaluated once on the held-out test data by `scripts/05_fit_evaluate.py`. The model scores are reported in Table @tbl-model-comparison above. We measured performance using root mean squared error (RMSE), which expresses prediction error in dollars and gives greater weight to larger errors; lower values indicate better predictive performance. The final test RMSE values are reported in the saved score table.
+The selected model was fitted using the complete training data and evaluated once on the held-out test data by `scripts/05_fit_evaluate.py`. The model scores are reported in @tbl-model-comparison above. We measured performance using root mean squared error (RMSE), which expresses prediction error in dollars and gives greater weight to larger errors; lower values indicate better predictive performance. The final test RMSE values are reported in the saved score table.
 
 ![Predicted versus actual median house values.](../results/figures/predicted_vs_actual.png){#fig-predicted-vs-actual}
 
