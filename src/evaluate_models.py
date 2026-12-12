@@ -143,5 +143,7 @@ def evaluate_models(
 
     scores["test_rmse"] = np.nan
     scores.loc[scores["model"] == best_model_name, "test_rmse"] = best_test_rmse
+    scores["n_train"] = len(x_train)
+    scores["n_test"] = len(x_test)
 
     return scores, best_model_name, best_pipeline, best_predictions
