@@ -131,15 +131,10 @@ def main(train_data, test_data, model_output, scores_output, plot_output, seed):
 
         cv_rmse = -cv_scores.mean()
 
-        pipeline.fit(x_train, y_train)
-        predictions = pipeline.predict(x_test)
-        test_rmse = np.sqrt(mean_squared_error(y_test, predictions))
-
         results.append(
             {
                 "model": model_name,
                 "cv_rmse": cv_rmse,
-                "test_rmse": test_rmse,
             }
         )
 
@@ -150,6 +145,10 @@ def main(train_data, test_data, model_output, scores_output, plot_output, seed):
     best_pipeline.fit(x_train, y_train)
 
     best_predictions = best_pipeline.predict(x_test)
+    best_test_rmse = np.sqrt(mean_squared_error(y_test, best_predictions))
+
+    scores["test_rmse"] = np.nan
+    scores.loc[scores["model"] == best_model_name, "test_rmse"] = best_test_rmse
 
     plot_output.parent.mkdir(parents=True, exist_ok=True)
 
