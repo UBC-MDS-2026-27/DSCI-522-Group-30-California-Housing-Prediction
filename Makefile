@@ -35,7 +35,7 @@ results/tables/eda_summary_stats.csv results/tables/eda_ocean_proximity_counts.c
 		--table-to results/tables
 
 # Fit and compare the models, then evaluate the selected model on the test set
-results/models/best_model.pickle results/tables/test_scores.csv results/figures/predicted_vs_actual.png &: data/processed/housing_train.csv data/processed/housing_test.csv scripts/05_fit_evaluate.py
+results/models/best_model.pickle results/tables/test_scores.csv results/figures/predicted_vs_actual.png &: data/processed/housing_train.csv data/processed/housing_test.csv scripts/05_fit_evaluate.py src/evaluate_models.py
 	uv run python scripts/05_fit_evaluate.py \
 		--train-data data/processed/housing_train.csv \
 		--test-data data/processed/housing_test.csv \
@@ -45,7 +45,7 @@ results/models/best_model.pickle results/tables/test_scores.csv results/figures/
 		--seed 522
 
 # Render the report from the .qmd and every table and figure it shows
-analysis/california-housing-prediction.html: analysis/california-housing-prediction.qmd \
+analysis/california-housing-prediction.html: analysis/california-housing-prediction.qmd analysis/references.bib data/processed/housing_train.csv \
 		results/tables/eda_summary_stats.csv results/tables/eda_ocean_proximity_counts.csv \
 		results/figures/eda_house_value_distribution.png results/figures/eda_income_vs_value.png \
 		results/figures/eda_bedrooms_vs_value.png results/figures/eda_value_by_proximity.png \
