@@ -111,23 +111,23 @@ import pandas as pd
 pd.read_csv("../results/tables/eda_ocean_proximity_counts.csv")
 ```
 
-The saved summary table describes the numeric variables in the training data. The saved category-count table shows how many training observations belong to each ocean-proximity category.
+@tbl-train-summary describes the numeric variables in the training data, and @tbl-ocean-counts shows how many training observations belong to each ocean-proximity category.
 
-![Distribution of median house value in the training set.](../results/figures/eda_house_value_distribution.png){#fig-value-dist}
+![Distribution of median house value in the training set.](../results/figures/eda_house_value_distribution.png){#fig-value-dist width="80%"}
 
-Figure 1 shows that median house value is right-skewed, with a noticeable spike at the highest value, around \$500,000.
+@fig-value-dist shows that median house value is right-skewed, with a noticeable spike at the highest value, around \$500,000.
 
-![Median house value against median income for districts in the training set.](../results/figures/eda_income_vs_value.png){#fig-income-value}
+![Median house value against median income for districts in the training set.](../results/figures/eda_income_vs_value.png){#fig-income-value width="80%"}
 
-Figure 2 shows a positive relationship between median income and median house value: districts with higher incomes tend to have more expensive homes. The horizontal line of points at about \$500,000 reflects a cap in the dataset: all districts with higher values are recorded at this maximum, so our model cannot learn to predict values above it.
+@fig-income-value shows a positive relationship between median income and median house value: districts with higher incomes tend to have more expensive homes. The horizontal line of points at about \$500,000 reflects a cap in the dataset: all districts with higher values are recorded at this maximum, so our model cannot learn to predict values above it.
 
-![Median house value against bedrooms per household for districts in the training set.](../results/figures/eda_bedrooms_vs_value.png){#fig-bedrooms-value}
+![Median house value against bedrooms per household for districts in the training set.](../results/figures/eda_bedrooms_vs_value.png){#fig-bedrooms-value width="80%"}
 
-Figure 3 shows that most districts have about one bedroom per household (roughly 0.9 to 1.2). Within this range there is no clear trend in median house value, although districts with more than about 1.25 bedrooms per household tend to have lower values, mostly below \$200,000. A small number of districts have extreme values (up to about 34), so the x-axis is limited to the 99th percentile (about 2.2) for readability.
+@fig-bedrooms-value shows that most districts have about one bedroom per household (roughly 0.9 to 1.2). Within this range there is no clear trend in median house value, although districts with more than about 1.25 bedrooms per household tend to have lower values, mostly below \$200,000. A small number of districts have extreme values (up to about 34), so the x-axis is limited to the 99th percentile (about 2.2) for readability.
 
-![Distribution of median house value by ocean proximity in the training set.](../results/figures/eda_value_by_proximity.png){#fig-proximity-value}
+![Distribution of median house value by ocean proximity in the training set.](../results/figures/eda_value_by_proximity.png){#fig-proximity-value width="80%"}
 
-Figure 4 shows that inland districts have much lower median house values than districts near the coast, while the three coastal categories are broadly similar. The island category appears highest, but it contains very few districts, so this comparison is unreliable.
+@fig-proximity-value shows that inland districts have much lower median house values than districts near the coast, while the three coastal categories are broadly similar. The island category appears highest, but it contains very few districts, so this comparison is unreliable.
 
 **Takeaway**: Overall, median income and ocean proximity appear to be the most useful predictors of median house value, while bedrooms per household shows only a weak relationship. The cap on house values at about \$500,000 is a limitation we will keep in mind when evaluating our model.
 
@@ -153,13 +153,13 @@ The model comparison and selection are performed by `scripts/05_fit_evaluate.py`
 
 ## Model Evaluation
 
-The selected model was fitted using the complete training data and evaluated once on the held-out test data by `scripts/05_fit_evaluate.py`. The model scores are reported in @tbl-model-comparison above. We measured performance using root mean squared error (RMSE), which expresses prediction error in dollars and gives greater weight to larger errors; lower values indicate better predictive performance. The final test RMSE values are reported in the saved score table.
+The selected model was fitted using the complete training data and evaluated once on the held-out test data by `scripts/05_fit_evaluate.py`. The model scores are reported in @tbl-model-comparison. We measured performance using root mean squared error (RMSE), which expresses prediction error in dollars and gives greater weight to larger errors; lower values indicate better predictive performance.
 
-![Predicted versus actual median house values.](../results/figures/predicted_vs_actual.png){#fig-predicted-vs-actual}
+![Predicted versus actual median house values.](../results/figures/predicted_vs_actual.png){#fig-predicted-vs-actual width="80%"}
 
 # Results
 
-The Ridge regression model with `alpha = 0.1` achieved the lowest cross-validation RMSE, approximately \$74,305, and a test RMSE of approximately \$72,883. The predicted-versus-actual figure shows that predictions generally increase with observed house values, although the spread around the diagonal indicates substantial prediction error, particularly for higher-priced districts.
+The Ridge regression model with `alpha = 0.1` achieved the lowest cross-validation RMSE, approximately \$74,305, and a test RMSE of approximately \$72,883. @fig-predicted-vs-actual shows that predictions generally increase with observed house values, although the spread around the diagonal indicates substantial prediction error, particularly for higher-priced districts.
 
 # Discussion
 
@@ -167,7 +167,7 @@ The Ridge regression model with `alpha = 0.1` achieved a test RMSE of approximat
 
 These results are consistent with our exploratory analysis. Median income showed the clearest positive relationship with house value, inland districts had noticeably lower values than coastal ones, and bedrooms per household showed only a weak relationship. However, an RMSE of about \$73,000 is still large compared to the average house value in the training data (about \$207,000), so the model is better suited to identifying broad trends than to precise predictions for individual districts.
 
-Our analysis has several limitations. House values in the dataset are capped at about \$500,000, so the most expensive districts are recorded at this maximum. As the predicted-versus-actual plot shows, this leads the model to underpredict many high-value districts while sometimes predicting values above the cap. The data are also from the 1990 census and may not reflect current housing markets, and the island category contains very few districts, so its estimates are unreliable. Finally, we only considered linear models with three predictors.
+Our analysis has several limitations. House values in the dataset are capped at about \$500,000, so the most expensive districts are recorded at this maximum. As @fig-predicted-vs-actual shows, this leads the model to underpredict many high-value districts while sometimes predicting values above the cap. The data are also from the 1990 census and may not reflect current housing markets, and the island category contains very few districts, so its estimates are unreliable. Finally, we only considered linear models with three predictors.
 
 Future work could include additional predictors such as housing age, population density or geographic coordinates, explore non-linear models such as random forests or gradient boosting, and handle the capped values, for example by excluding or separately modelling districts at the cap.
 
