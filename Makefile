@@ -28,7 +28,7 @@ data/processed/housing_train.csv data/processed/housing_test.csv data/processed/
 		--seed 522
 
 # Create the EDA tables and figures from the training data
-results/tables/eda_summary_stats.csv results/tables/eda_ocean_proximity_counts.csv results/figures/eda_house_value_distribution.png results/figures/eda_income_vs_value.png results/figures/eda_bedrooms_vs_value.png results/figures/eda_value_by_proximity.png &: data/processed/housing_train.csv scripts/04_eda.py
+results/tables/eda_summary_stats.csv results/tables/eda_ocean_proximity_counts.csv results/figures/eda_house_value_distribution.png results/figures/eda_income_vs_value.png results/figures/eda_bedrooms_vs_value.png results/figures/eda_value_by_proximity.png &: data/processed/housing_train.csv scripts/04_eda.py src/plot_scatter.py
 	uv run python scripts/04_eda.py \
 		--training-data data/processed/housing_train.csv \
 		--plot-to results/figures \

@@ -29,3 +29,9 @@ Each entry identifies the feedback source, which Milestone, describes the change
 
 - **Peer review (reviewer: @trnghia24):** the committed HTML and PDF reports in `analysis/` showed an older version of the analysis than `docs/index.html`.
   Removed the outdated report files and stopped tracking generated reports. ([#104](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/104))
+  
+- **Peer review (reviewer: @sw-Chris):** the report did not include the authors' affiliations, and Reference 7 did not clearly identify the cited publication or give a DOI.
+  Added each author's affiliation, updated the reference to the published American Economic Review article with its DOI, and moved all references to `references.bib`. ([#112](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/112))
+  
+- **TA feedback (given verbally in class):** tables and figures needed to appear in order, each with a descriptive heading, and tables needed to be referenced by number.
+  Ordered the tables and figures, gave each a descriptive caption, and referred to tables by number using cross-references. ([#99](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-30-California-Housing-Prediction/pull/99))
